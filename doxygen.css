@@ -2584,7 +2584,7 @@ details[open]>summary::before {
 }
 
 html {
---timestamp: 'Mon Nov 23 2026';
+--timestamp: 'Tue Dec 8 2026';
 }
 span.timestamp { content: ' '; }
 span.timestamp:before { content: var(--timestamp); }
