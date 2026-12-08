@@ -23,6 +23,9 @@
 namespace mimicpp::printing::detail::state
 {
     template <std::ranges::forward_range Range>
+    // This printer is explicitly disabled for ranges which yield the same type as their references (e.g., std::filesystem::path),
+    // because this would lead to an infinit recursion. If such a range-type needs to be printable, a dedicated printer is required.
+        requires(!std::same_as<Range, std::remove_cvref_t<std::ranges::range_reference_t<Range>>>)
     struct cxx23_backport_printer<Range>
     {
         template <print_iterator OutIter>
