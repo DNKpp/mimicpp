@@ -842,7 +842,7 @@ TEST_CASE(
             R"(0x[\dA-Fa-f])"
 #if not MIMICPP_DETAIL_IS_32BIT
             "{16}";
-#elif
+#else
             "{8}";
 #endif
         CHECK_THAT(print(fun), Catch::Matchers::Matches(regex));
