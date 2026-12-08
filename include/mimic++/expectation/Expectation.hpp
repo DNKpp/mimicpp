@@ -202,7 +202,15 @@ namespace mimicpp::expectation
                 }
                 else
                 {
-                    (*slot)->emplace(m_Finalizer.finalize_call(info->get()));
+                    // msvc release builds issue a `C4702: unreachable code` false-positive warning, if the finalizer always throws.
+                    try
+                    {
+                        (*slot)->emplace(m_Finalizer.finalize_call(info->get()));
+                    }
+                    catch (...)
+                    {
+                        throw;
+                    }
                 }
             }
 
