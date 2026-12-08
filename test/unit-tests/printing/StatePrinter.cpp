@@ -8,6 +8,7 @@
 #include "mimic++/printing/state/CommonTypes.hpp"
 
 #include <array>
+#include <filesystem>
 #include <memory>
 #include <ranges>
 #include <span>
@@ -1164,4 +1165,28 @@ TEMPLATE_TEST_CASE(
     CHECK_THAT(
         std::move(out).str(),
         Catch::Matchers::Equals(expected));
+}
+
+TEST_CASE(
+    "std::filesystem::path is printable.",
+    "[print]")
+{
+    std::filesystem::path const path = GENERATE(
+        std::filesystem::path{},
+        std::filesystem::path{"foo"},
+        std::filesystem::path{"foo.cpp"},
+        std::filesystem::path{"abc/foo.cpp"},
+        std::filesystem::path{"/abc/def/foo.cpp"},
+        // Mixes Latin-1, CJK and Greek characters, so no single Windows ANSI code page can represent it.
+        // On Windows, path::string() converts to the active ANSI code page and will thus likely throw.
+        std::filesystem::path{u8"\u00E4\u00F6\u00FC/\u65E5\u672C\u8A9E/\u0395\u03BB\u03BB\u03B7\u03BD\u03B9\u03BA\u03AC.txt"});
+
+    // Do not use path.string() here, as that isn't guaranteed to be UTF-8 (and may even throw) on Windows.
+    auto const u8String = path.u8string();
+    std::string const pathString(u8String.cbegin(), u8String.cend());
+    CAPTURE(pathString);
+
+    CHECK_THAT(
+        mimicpp::print(path),
+        Catch::Matchers::Equals("\"" + pathString + "\""));
 }

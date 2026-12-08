@@ -26,6 +26,7 @@
     #include <bit>
     #include <concepts>
     #include <cstddef>
+    #include <filesystem>
     #include <iterator>
     #include <memory>
     #include <optional>
@@ -243,8 +244,7 @@ namespace mimicpp::printing::detail::state
         template <std::common_reference_with<String> T, print_iterator OutIter>
         static constexpr OutIter print(OutIter out, T& str)
         {
-            if constexpr (auto constexpr prefix = string_literal_prefix<string_char_t<String>>;
-                          !std::ranges::empty(prefix))
+            if constexpr (auto constexpr prefix = string_literal_prefix<string_char_t<String>>; !std::ranges::empty(prefix))
             {
                 out = std::ranges::copy(prefix, std::move(out)).out;
             }
@@ -297,6 +297,21 @@ namespace mimicpp::printing::detail::state
             }
 
             return format::format_to(std::move(out), "\"");
+        }
+    };
+
+    template <>
+    struct common_type_printer<std::filesystem::path>
+    {
+        template <print_iterator OutIter>
+        static OutIter print(OutIter out, std::filesystem::path const& path)
+        {
+            // On Windows, path::string() would convert to the active ANSI code page and thus likely throws,
+            // if the path contains Unicode characters.
+            auto const u8String = path.u8string();
+            return mimicpp::print(
+                std::move(out),
+                std::string_view{reinterpret_cast<char const*>(u8String.data()), u8String.size()});
         }
     };
 
