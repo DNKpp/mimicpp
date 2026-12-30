@@ -55,24 +55,28 @@ TEST_CASE(
 
     mimicpp::Mock<bool(int)> trySpend{};
 
-    // Register the fallback first so the budget takes precedence.
     SCOPED_EXP trySpend.expect_call(_)
         and expect::any_times()
         and finally::returns(false);
 
-    // Leave the number of calls open. The policy requires the full budget to be spent.
-    mimicpp::ScopedExpectation const budget = trySpend.expect_call(_)
-        and expect::any_times()
-        and SpendExactly{10}
-        and finally::returns(true);
+    {
+        // When both expectations match, the one in this inner scope takes precedence.
+        // Leave the number of calls open. The policy requires the full budget to be spent.
+        mimicpp::ScopedExpectation const budget = trySpend.expect_call(_)
+            and expect::any_times()
+            and SpendExactly{10}
+            and finally::returns(true);
 
-    REQUIRE_FALSE(budget.is_satisfied());
-    REQUIRE_FALSE(trySpend(0));
-    REQUIRE(trySpend(4));
-    REQUIRE_FALSE(trySpend(7)); // Only 6 remain. The fallback handles this call.
-    REQUIRE_FALSE(budget.is_satisfied());
-    REQUIRE(trySpend(6));
-    REQUIRE(budget.is_satisfied());
-    REQUIRE_FALSE(trySpend(1));
+        REQUIRE_FALSE(budget.is_satisfied());
+        REQUIRE_FALSE(trySpend(0));
+        REQUIRE(trySpend(4));
+        REQUIRE_FALSE(trySpend(7)); // Only 6 remain. The fallback handles this call.
+        REQUIRE_FALSE(budget.is_satisfied());
+        REQUIRE(trySpend(6));
+        REQUIRE(budget.is_satisfied());
+        REQUIRE_FALSE(trySpend(1));
+    }
+
+    REQUIRE_FALSE(trySpend(4)); // Only the outer fallback remains.
     //! [custom expectation policy usage]
 }
